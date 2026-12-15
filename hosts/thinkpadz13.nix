@@ -9,7 +9,7 @@
     ../modules/niri
   ];
 
-  primaryUser.username = "khuedoan";
+  primaryUser.username = "and";
 
   hardware = {
     graphics = {
@@ -31,7 +31,7 @@
     }
   ];
 
-  systemd.sleep.settings.Sleep.HibernateDelaySec = "8h";
+  systemd.sleep.settings.Sleep.HibernateDelaySec = "3h";
 
   services = {
     fprintd.enable = true; # fprintd-enroll
@@ -50,8 +50,8 @@
         RADEON_DPM_PERF_LEVEL_ON_BAT = "low";
         PLATFORM_PROFILE_ON_BAT = "low-power";
         # Using it as a server now
-        START_CHARGE_THRESH_BAT0 = 40;
-        STOP_CHARGE_THRESH_BAT0 = 50;
+        START_CHARGE_THRESH_BAT0 = 15;
+        STOP_CHARGE_THRESH_BAT0 = 85;
       };
     };
     kanata = {
