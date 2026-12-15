@@ -54,27 +54,18 @@
     in
     {
       nixosConfigurations = {
-        # Host per installazione iniziale (utile con nixos-anywhere)
-        installer = mkHost {
-          host = "installer";
-          system = "x86_64-linux";
-        };
+  # Host principale: ThinkPad Z13
+  # MODIFICATO: rinominato da "thinkpadz13" a "And-Z13"
+  And-Z13 = mkHost {
+    host = "And-Z13";
+    system = "x86_64-linux";
+    extraModules = [
+      nixos-hardware.nixosModules.lenovo-thinkpad-z13-gen1
+    ];
+  };
 
-        # Host principale: ThinkPad Z13
-        # MODIFICATO: rinominato da "thinkpadz13" a "And-Z13"
-        And-Z13 = mkHost {
-          host = "And-Z13";
-          system = "x86_64-linux";
-          extraModules = [
-            nixos-hardware.nixosModules.lenovo-thinkpad-z13-gen1
-          ];
-        };
-
-        # RIMOSSI: ryzentower, codeserver, codeserver2
-      };
-
-      # RIMOSSO l'intero blocco darwinConfigurations = { ... };
-    };
+  # RIMOSSI: installer, ryzentower, codeserver, codeserver2
+};
 }{
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
