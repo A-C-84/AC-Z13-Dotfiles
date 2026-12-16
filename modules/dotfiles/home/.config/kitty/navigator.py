@@ -29,7 +29,7 @@ FZF_STYLE = (
     "--info=hidden",
     "--preview-window=up",
 )
-AGENTS = {"pi", "codex", "cursor-agent"}
+AGENTS = {"pi", "codex"}
 BLOCKED_PHRASES = (
     "yes no",
     "enter select",
