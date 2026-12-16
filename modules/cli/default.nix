@@ -18,6 +18,7 @@
     fd
     ffmpeg
     fzf
+    git
     imagemagick
     inetutils
     jq
