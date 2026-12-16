@@ -4,12 +4,12 @@
 
 killall -SIGINT -q gpu-screen-recorder && exit 0
 
-file="${HOME}/Videos/$(date +"recording-%Y-%m-%d-%H-%M-%S.mp4")"
+file="${HOME}/Video/$(date +"recording-%Y-%m-%d-%H-%M-%S.mp4")"
 notify-send \
     -t 1000 \
     -u low \
     "Screen Recorder" \
-    "Staring in 1 second"
+    "Starting in 1 second"
 sleep 1
 
 gpu-screen-recorder \
