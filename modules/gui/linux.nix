@@ -1,60 +1,12 @@
-{
-  config,
-  pkgs,
-  ...
-}:
+{ config, pkgs, inputs, ... }:
 
 {
-  i18n = {
-    inputMethod = {
-      enable = true;
-      type = "fcitx5";
-      fcitx5 = {
-        waylandFrontend = true;
-        addons = with pkgs; [
-          fcitx5-bamboo
-        ];
-        settings = {
-          inputMethod = {
-            "Groups/0" = {
-              "Name" = "Default";
-              "Default Layout" = "us";
-              "DefaultIM" = "keyboard-us";
-            };
-            "Groups/0/Items/0" = {
-              "Name" = "keyboard-us";
-            };
-            "Groups/0/Items/1" = {
-              "Name" = "bamboo";
-            };
-          };
-          globalOptions = {
-            "Behavior" = {
-              "ShowInputMethodInformation" = "False";
-            };
-            "Hotkey/TriggerKeys" = { };
-            "Hotkey/EnumerateForwardKeys" = {
-              "0" = "Control+Shift+space";
-            };
-          };
-          addons = {
-            bamboo = {
-              globalSection = {
-                InputMethod = "Telex 2";
-              };
-            };
-          };
-        };
-      };
-    };
-  };
+  # RIMOSSO: i18n.inputMethod (fcitx5-bamboo, IME vietnamita di khuedoan)
 
   programs = {
     dconf.enable = true;
-    virt-manager = {
-      enable = true;
-    };
-    gpu-screen-recorder.enable = true;
+    # RIMOSSO: virt-manager (scelta: sistema minimale, niente VM)
+    gpu-screen-recorder.enable = true;   # TENUTO su tua conferma
   };
 
   xdg.portal = {
@@ -72,16 +24,16 @@
     };
   };
 
-  virtualisation = {
-    libvirtd = {
-      enable = true;
-    };
-  };
+  # RIMOSSO: virtualisation.libvirtd (legato a virt-manager)
 
   home-manager.users.${config.primaryUser.username} = {
     home = {
       packages = [
+        # Browser
         pkgs.unstable.brave
+        inputs.zen-browser.packages.${pkgs.system}.default   # AGGIUNTO: Zen Browser
+
+        # Utilità e multimedia
         pkgs.unstable.gnome-sound-recorder
         pkgs.unstable.kdePackages.kdeconnect-kde
         pkgs.libnotify
@@ -89,12 +41,18 @@
         pkgs.unstable.onlyoffice-desktopeditors
         pkgs.pavucontrol
         pkgs.pcmanfm
-        pkgs.unstable.piper
+        pkgs.unstable.piper              # TENUTO su tua conferma
         pkgs.xdg-utils
         pkgs.zathura
-        pkgs.unstable.zed-editor
         pkgs.unstable.kitty
-        pkgs.unofficial.t3code-desktop
+
+        # AGGIUNTI su tua richiesta
+        pkgs.unstable.blender
+        pkgs.unstable.localsend
+
+        # RIMOSSI:
+        #   pkgs.unstable.zed-editor (editor di codice)
+        #   pkgs.unofficial.t3code-desktop (tool di coding AI)
       ];
 
       pointerCursor = {
@@ -104,22 +62,7 @@
       };
     };
 
-    services.voxtype = {
-      enable = true;
-      package = pkgs.voxtype-onnx;
-      loadModels = [ "parakeet-unified-en-0.6b" ];
-      settings = {
-        engine = "parakeet";
-        hotkey.enabled = false;
-        parakeet = {
-          model = "parakeet-unified-en-0.6b";
-          streaming = true;
-          # Streaming requires multiples of 80ms.
-          streaming_chunk_secs = 0.48;
-          streaming_left_context_secs = 1.6;
-          streaming_right_context_secs = 0.48;
-        };
-      };
-    };
+    # RIMOSSO: services.voxtype (trascrizione vocale solo inglese,
+    # personalizzazione di khuedoan)
   };
 }
