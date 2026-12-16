@@ -1,5 +1,7 @@
 [notebook]
-dir = "~/Projects/notes"
+# MODIFICATO: da "~/Projects/notes" (repo personale di khuedoan, sincronizzato
+# via git-sync che abbiamo rimosso) a "~/Notes" (directory locale personale).
+dir = "~/Note"
 
 [alias]
 search = 'zk list --quiet --format "{{path}}" --match $@'
