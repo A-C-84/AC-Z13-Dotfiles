@@ -1,211 +1,283 @@
-# Dotfiles
+# AC-Z13-Dotfiles
 
-Minimal, performance-focused configuration using Nix.
-[Extremely snappy](#performance) without sacrificing convenience.
+Configurazione **NixOS** per ThinkPad Z13 (Gen 1) in **dual boot con Windows**,
+basata sui dotfiles di [khuedoan](https://github.com/khuedoan/dotfiles) e
+alleggerita dagli strumenti di programmazione.
 
-![Screenshot](https://github.com/user-attachments/assets/baab84b5-d5cd-46a1-813a-8004a95d2ccf)
+## Caratteristiche
 
-My [`dotfiles`](./modules/dotfiles/home) are optimized for Linux, but since
-they are POSIX compliant, they should work on macOS or BSD as well (as long as
-the necessary packages are available).
+- **NixOS 26.11** (stabile) + `nixos-hardware` per ThinkPad Z13 Gen 1
+- **Niri** (compositor Wayland) + **Noctalia** (bar, launcher, lockscreen)
+- **Disko** per partizionamento dichiarativo:
+  - `p1` ESP 500 MB (`/boot`)
+  - `p2` swap 32 GB (ibernazione, pari alla RAM)
+  - `p3` root 475 GB (ext4)
+  - ~475 GB **liberi** per Windows
+- **Ibernazione**: `suspend-then-hibernate` con `HibernateDelaySec = 2h`
+- **Locale italiano** (`it_IT.UTF-8`) + tastiera console `it`
+- **Input method**: `fcitx5` con layout IT + US internazionale
+- **Shell**: zsh + powerlevel10k + zinit
+- **Terminale**: kitty (mod `Super+Ctrl`, fallback `Ctrl+Shift`)
+- **App**: Brave, Zen Browser, OnlyOffice, Blender, LocalSend, Signal, mpv,
+  zathura, kitty, Noctalia, ecc.
+- **Rimossi** tutti gli strumenti di programmazione (git è tenuto per zinit e
+  clone della repo)
 
-Please feel free to copy bits and pieces that you like ;)
+## Requisiti
 
-## Overview
+- ThinkPad Z13 (Gen 1)
+- Chiavetta USB ≥ 4 GB (verrà cancellata)
+- ISO di **NixOS 26.11** (x86_64) — [nixos.org/download](https://nixos.org/download)
+- Da Windows: **Rufus** o **balenaEtcher** per scrivere l'ISO
+- **Backup** di tutti i dati: l'installazione cancella l'intero disco
+- Connessione Internet via Ethernet o Wi-Fi (per scaricare i pacchetti)
 
-Repository layout:
+> ⚠️ **Ordine di installazione obbligatorio**: prima **NixOS** (che usa disko
+> e cancella tutto il disco), poi **Windows** nello spazio libero rimasto.
+> Windows riutilizzerà l'ESP esistente e si installerà accanto a NixOS.
 
-- `flake.nix`: entrypoint
-- `hosts/`: one per machine, each host imports the modules it needs.
-- `base/`: shared baseline
-- `modules/` composable modules that hosts can mix and match:
-  - `cli`: shared command-line tools and development packages
-  - `gui`: graphical apps and desktop settings for non-headless machines
-  - `dotfiles`: configuration for nvim, tmux, zsh, fzf, sway, and more!
-  - `personal`: personal-machine configuration
-  - `work`: work-specific packages and configuration
-- Modules follow this pattern:
-  - `default.nix`: entrypoint (Nix convention)
-  - `darwin.nix`: Darwin override
-  - `linux.nix`: Linux override
+## 1. Preparazione della USB e del BIOS
 
-## Customize the configuration
+1. Scarica la ISO di NixOS 26.11.
+2. Scrivi l'ISO sulla USB con **Rufus** (modalità *DD* / *GPT*) o **balenaEtcher**.
+3. Sul ThinkPad, all'avvio premi **F1** (o **Enter** → *BIOS Setup*) e verifica:
+   - **Secure Boot**: `Disabled` (NixOS non usa shim)
+   - **Boot mode**: UEFI only
+   - **Intel VT-x / AMD-V**: abilitati (opzionali, per virt-manager non più usato)
+4. Salva e riavvia con **F12** → seleziona la USB.
 
-Fork this repo, then:
+## 2. Avvio della live e validazione del flake
 
-- Add a new host to `hosts/${HOSTNAME}.nix` (or update an existing
-one) to match your machine and it to `flake.nix`
-- Customize the host's composable modules
-- Set your username and hostname
-- Replace the SSH public keys and dotfiles repository URLs (if you don't want to use my dotfiles)
-- Replace any host-specific hardware settings
-- Follow installation and usage instruction below
-- Customize the rest of the repo for your needs and clean up things that you
-  don't use
+Dalla live di NixOS (terminale):
 
-## Installation
+```bash
+# Connetti alla rete (se serve: nmcli device wifi connect "<SSID>" password "...")
 
-Review the base, hosts, and modules directories and adjust the configuration to
-match your machines before installing.
+# Clona la repo nella home della live
+git clone https://github.com/A-C-84/AC-Z13-Dotfiles.git ~/dotfiles
+cd ~/dotfiles
 
-### NixOS (manual)
-
-Boot into the NixOS live ISO, then install the tools needed for the initial
-bootstrap:
-
-```sh
-nix-shell -p git just neovim disko
+# Valida la configurazione (rigenera anche il flake.lock, rimosso dalla repo)
+nix flake check --no-build
 ```
 
-Clone the repository and run the installer:
+> Se `nix flake check` segnala un errore relativo a `platform`, `primaryUser`,
+> `users.users.and`, o `pkgs.unofficial`, fermati e verifica i file in `base/`
+> prima di procedere. Vedi la sezione *Checklist pre-installazione*.
 
-```sh
-git clone https://github.com/khuedoan/dotfiles
-cd dotfiles
-just install HOSTNAME /dev/DISK
+## 3. Installazione di NixOS con disko
+
+Individua il disco:
+
+```bash
+lsblk -d -o NAME,SIZE,MODEL
+# atteso: nvme0n1 (il disco interno del Z13)
 ```
 
-Replace `HOSTNAME` with the host module you want to install and `/dev/DISK` with
-the target disk device.
+Installa (⚠️ **cancella tutto il disco**):
 
-### NixOS (PXE)
-
-Install NixOS over the network using [nixie](https://github.com/khuedoan/nixie)
-
-```sh
-just install-pxe
+```bash
+sudo disko-install \
+    --write-efi-boot-entries \
+    --flake ".#And-Z13" \
+    --disk main /dev/nvme0n1
 ```
 
-### macOS
+`disko-install`:
+1. partiziona il disco secondo `base/linux.nix` (ESP 500M + swap 32G + root 475G);
+2. formatta e monta le partizioni (il sistema installato è in `/mnt`);
+3. esegue `nixos-install` con la configurazione `And-Z13`;
+4. scrive le voci UEFI per `systemd-boot`.
 
-Before the first run:
+### Posizionamento della repo prima del primo avvio
 
-- Update `primaryUser.username` values in `hosts/`
-- Go to `Settings > Privacy & Security > Full Disk Access` and allow Terminal
+I dotfiles sono symlink che puntano a **`/home/and/dotfiles`**
+(vedi `modules/dotfiles/default.nix` e `nh.flake`). Cloniamo quindi la repo
+**direttamente nel sistema installato** (montato in `/mnt`), prima di
+riavviare:
 
-On a fresh Mac, run bootstrap once to install Nix and Homebrew:
+```bash
+# Assicurati che /mnt/home/and esista (creato da nixos-install con l'utente and)
+sudo mkdir -p /mnt/home/and
 
-```sh
-git clone https://github.com/khuedoan/dotfiles
-cd dotfiles
-./scripts/bootstrap.py
+# Clona la repo nel percorso atteso
+sudo git clone https://github.com/A-C-84/AC-Z13-Dotfiles.git /mnt/home/and/dotfiles
+
+# Verifica
+ls /mnt/home/and/dotfiles
+# attesi: flake.nix, base/, modules/, hosts/, ...
 ```
 
-Then apply the configuration from a new terminal in the repository:
+> **Alternativa con `--extra-files`**: al posto del clone post-install puoi
+> passare a `disko-install`:
+> `--extra-files /home/nixos/dotfiles /home/and/dotfiles`
+> (copia la repo già clonata nella live). Entrambi i metodi funzionano;
+> il clone post-install è più esplicito e controllabile.
 
-```sh
-NIX_CONFIG='extra-experimental-features = nix-command flakes' \
-  nix develop -c just switch HOSTNAME
+Al termine:
+
+```bash
+reboot
 ```
 
-Replace `HOSTNAME` with the matching entry in `flake.nix`, then reboot.
+## 4. Primo avvio e verifiche
 
-### Other Linux distributions
+Al riavvio, **Niri** parte sul TTY 1 (tramite `zsh.loginShellInit`).
+La repo è già in `/home/and/dotfiles`, quindi i symlink dei dotfiles
+funzionano immediatamente.
 
-While full system configuration only works on NixOS and macOS, other Linux
-distributions can use [standalone home-manager](https://nix-community.github.io/home-manager/nix-flakes/standalone.html)
-as well.
+Apri un TTY (es. `Ctrl+Alt+F2`), accedi come `and` e verifica:
 
-Bootstrap once with:
+```bash
+cd /home/and/dotfiles
 
-```sh
-./scripts/bootstrap.py
+# Test rapido: rebuild con la configurazione corrente
+sudo nh os switch .
+
+# La swap deve essere nvme0n1p2 (usata da boot.resumeDevice)
+lsblk
+# attesi: nvme0n1p1 (vfat, /boot), nvme0n1p2 (swap), nvme0n1p3 (ext4, /)
+
+# Test ibernazione (salva il lavoro prima!)
+sudo systemctl hibernate
+# Al riavvio dovresti tornare alla sessione precedente
+
+# Enroll impronta digitale (opzionale)
+fprintd-enroll
 ```
 
-## Usage
+### Note utili
 
-Enter the development shell from the repository root:
+- Cambio layout tastiera (fcitx5): **`Super+Shift+Space`** (avanti),
+  **`Super+Ctrl+Space`** (indietro).
+- Launcher Noctalia: **`Super+Space`**.
+- Terminale kitty: **`Super+Ctrl+C/V`** copia/incolla,
+  **`Ctrl+Shift+C/V`** come fallback.
+- Sospensione: chiusura lid → suspend; dopo 2h → ibernazione.
+  Inattività: lock 5 min, screen-off 10 min, suspend 15 min (Noctalia).
 
-```sh
-nix develop
+## 5. Installazione di Windows nello spazio libero
+
+1. Crea una USB di installazione di Windows 11 (Media Creation Tool da un altro PC).
+2. Avvia il Z13 dalla USB Windows (**F12**).
+3. In fase di installazione scegli **Installazione personalizzata** e seleziona
+   lo **spazio non allocato** (~475 GB) — **non toccare** le partizioni
+   esistenti (ESP, swap, root NixOS).
+4. Windows installerà il suo boot manager nella ESP condivisa e creerà le sue
+   partizioni nello spazio libero.
+5. Al termine, Windows potrebbe diventare la voce di boot predefinita.
+
+### Ripristinare systemd-boot come bootloader predefinito
+
+Da NixOS (o da live USB con `chroot`), verifica le voci UEFI:
+
+```bash
+efibootmgr -v
 ```
 
-Apply changes on an installed machine:
+Individua `Linux Boot Manager` (systemd-boot) e `Windows Boot Manager`, poi
+imposta l'ordine (esempio):
 
-```sh
-just
+```bash
+sudo efibootmgr -o 0001,0002,0000
 ```
 
-Update packages:
+(adatta i numeri agli ID mostrati; il primo è quello che parte per default).
 
-```sh
-just update
+In alternativa, entra nel BIOS (F1) → *Boot* → sposta `Linux Boot Manager`
+in cima.
+
+### Aggiungere Windows al menu di systemd-boot
+
+Di solito `systemd-boot` **rileva automaticamente** Windows se è sulla stessa
+ESP (`/boot/EFI/Microsoft/Boot/bootmgfw.efi`). Se non compare nel menu,
+aggiungi la voce in `base/linux.nix`:
+
+```nix
+boot.loader.systemd-boot.windows."11" = {
+  title = "Windows 11";
+  efiDeviceHandle = "HD0c3";  # da verificare con `map -c` nella shell UEFI
+};
 ```
 
-Build a specific host without switching:
+Per trovare `efiDeviceHandle`, dalla shell UEFI di systemd-boot premi `c`
+(console) e digita `map -c`, oppure ispeziona `/boot/EFI/Microsoft` dopo il
+mount. Poi:
 
-```sh
-just build HOSTNAME
+```bash
+sudo nh os switch .
 ```
 
-Generate an SSH key backed by TPM hardware:
+## Uso quotidiano
 
-```sh
-just ssh-keygen
+```bash
+cd /home/and/dotfiles
+
+# Ricostruisce e attiva la configurazione
+sudo nh os switch .
+
+# Solo build (senza attivare)
+nh os build .
+
+# Aggiorna gli input del flake (nixpkgs, home-manager, ...)
+nix flake update
+
+# Valida la configurazione
+nix flake check
+
+# Formatta i file .nix
+nix run nixpkgs#nixfmt-tree
+
+# Pulizia generazioni
+nh clean user --keep-since 30d --no-gcroots
 ```
 
-Clean up Nix store:
-
-```sh
-just clean
-```
-
-## Testing
-
-Tests run in GitHub Actions workflows.
-
-You can also test this locally in VMs:
-
-NixOS:
-
-1. Run `nh os build-vm . -H HOSTNAME --out-link ./result`.
-2. Run the generated VM launcher under `./result/bin/`.
-
-macOS:
-
-1. Install [UTM](https://getutm.app)
-2. Download [macOS IPSW recovery file](https://ipsw.me/product/Mac)
-3. Create a macOS VM in UTM using the downloaded IPSW file
-4. Run `xcode-select --install` in the new VM
-5. (Optional) Clone the VM to a new one for easy rollback ([UTM doesn't support snapshot yet](https://github.com/utmapp/UTM/issues/2688)) <!-- TODO -->
-6. Follow [the above steps](#macos)
-
-## Performance
-
-I always try to lazy load where possible.
-This section attempts to demonstrate how snappy it is.
-
-> - Last updated: December 7, 2023
-> - Hardware: Ryzen 5 5600X, 32GB of RAM, running NixOS 23.11
-
-Opening Zsh:
-
-`time zsh -i -c exit` (47ms)
+## Struttura della repo
 
 ```
-zsh -i -c exit  0.04s user 0.01s system 100% cpu 0.047 total
+.
+├── base/
+│   ├── default.nix        # locale, pacchetti base, direnv, nh
+│   └── linux.nix          # disko, bootloader, fcitx5, pipewire, ibernazione
+├── hosts/
+│   └── And-Z13.nix        # configurazione specifica dello Z13 (TLP, fprintd, scale)
+├── modules/
+│   ├── cli/               # utility da terminale (git, fzf, zoxide, ...)
+│   ├── dotfiles/          # symlink dei dotfiles da ./home/
+│   ├── gui/               # app grafiche, font, kitty, mpv, ...
+│   ├── niri/              # Niri + Noctalia
+│   └── personal/          # app personali (signal-desktop)
+├── flake.nix
+└── flake.lock             # rigenerato al primo comando Nix
 ```
 
-Opening Neovim with 14 plugins:
+## Checklist pre-installazione
 
-`time nvim --headless +qa` (47ms)
+Prima di lanciare `disko-install`, assicurati che:
 
-```
-nvim --headless +qa  0.03s user 0.01s system 83% cpu 0.047 total
-```
+- [ ] `base/default.nix` definisca l'utente `and`
+      (`users.users.and = { isNormalUser = true; ... }`) e l'opzione
+      `primaryUser.username` usata da `hosts/And-Z13.nix` e dai moduli.
+- [ ] `platform` sia iniettato nei moduli (es.
+      `_module.args.platform = pkgs.stdenv.hostPlatform;` in `base/`),
+      altrimenti `nix flake check` fallisce.
+- [ ] L'overlay `pkgs.unofficial` (per `pi`, `codex`, `agent-browser`) sia
+      definito nel flake o in un modulo, oppure i tre pacchetti siano
+      commentati in `modules/cli/default.nix`.
+- [ ] `modules/gui/linux.nix` usi `inputs.zen-browser...` e `inputs` sia
+      disponibile via `specialArgs` / `extraSpecialArgs` (già in `flake.nix`).
+- [ ] `nix flake check --no-build` non restituisca errori.
 
-## Acknowledgements
+## Note e limitazioni note
 
-- [LunarVim/LunarVim Neovim config](https://github.com/ChristianChiarulli/LunarVim)
-- [LunarVim/nvim-basic-ide Neovim config](https://github.com/LunarVim/nvim-basic-ide)
-- [siduck76/NvChad Neovim config](https://github.com/siduck76/NvChad)
-- [nvim-lua/kickstart.nvim config](https://github.com/nvim-lua/kickstart.nvim)
-- [mattydebie/bitwarden-rofi script](https://github.com/mattydebie/bitwarden-rofi)
-- [LazyVim/LazyVim config and lazy loading](https://github.com/LazyVim/LazyVim)
-- [Vim statusline without a plugin](https://shapeshed.com/vim-statuslines)
-- [Microphone tuning guide by Paul W. Frields](https://fedoramagazine.org/tune-up-your-sound-with-pulseeffects-microphones), [EasyEffects preset by MateusRodCosta](https://gist.github.com/MateusRodCosta/a10225eb132cdcb97d7c458526f93085) and the [modified version by jtrv](https://github.com/jtrv/.cfg/blob/morpheus/.config/easyeffects/input/fifine_male_voice_noise_reduction.json)
-- [Swap two containers in Sway](https://www.reddit.com/r/swaywm/comments/z6t24k/comment/iy6mqxs)
-- [How core Git developers configure Git](https://blog.gitbutler.com/how-git-core-devs-configure-git)
-- [The Git Commands I Run Before Reading Any Code](https://piechowski.io/post/git-commands-before-reading-code)
-- [Setup nix, nix-darwin and home-manager from scratch on an M1 Macbook Pro](https://gist.github.com/jmatsushita/5c50ef14b4b96cb24ae5268dab613050)
-- [herdr's agent detection](https://github.com/herdrdev/herdr/tree/master/src/detect)
+- **Secure Boot**: disabilitato (NixOS non firmato).
+- **`boot.resumeDevice = "/dev/nvme0n1p2"`**: verifica dopo l'installazione
+  con `lsblk` che la swap sia effettivamente `p2`.
+- **`fprintAuth = false` per il login**: l'impronta è abilitata per `sudo`/PAM
+  ma non per il login grafico (scelta originale di khuedoan, mantenuta).
+- **Nessun display manager**: Niri parte da `zsh.loginShellInit` sul TTY 1.
+  Assicurati che la shell di login di `and` sia `zsh`.
+- **`/home/and/dotfiles` è obbligatorio**: è il percorso usato dai symlink dei
+  dotfiles e da `nh.flake`.
+- **Windows su ESP condivisa**: non formattare l'ESP dopo l'installazione di
+  Windows, o perderai entrambi i bootloader.
