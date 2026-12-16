@@ -47,7 +47,6 @@
         pkgs.unstable.kitty
 
         # AGGIUNTI su tua richiesta
-        pkgs.unstable.blender
         pkgs.unstable.localsend
 
         # RIMOSSI:
