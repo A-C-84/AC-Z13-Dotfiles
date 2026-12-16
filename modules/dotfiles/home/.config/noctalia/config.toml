@@ -61,3 +61,8 @@ timeout = 300
 action = "screen_off"
 enabled = true
 timeout = 600
+
+[idle.behavior.suspend]
+action = "lock_and_suspend"   # oppure "suspend" con lock_before_suspend = false
+enabled = true
+timeout = 900                 # 15 minuti di inattività
