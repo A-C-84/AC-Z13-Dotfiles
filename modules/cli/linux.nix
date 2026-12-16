@@ -14,7 +14,7 @@
 
   home-manager.users.${config.primaryUser.username}.home.packages = with pkgs.unstable; [
     # Sandboxing (usato dagli agenti AI; utile anche per altro)
-    bubblewrap
+    # bubblewrap
     # Utility di rete (port forwarding, proxy, debug)
     socat
   ];
