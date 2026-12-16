@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, lib, ... }:
 
 {
   imports = [
@@ -7,14 +7,12 @@
     ../modules/gui
     ../modules/personal
     ../modules/niri
-    # 👉 NOTA: ../modules/cli va verificato in seguito per rimuovere
-    # eventuali tool di programmazione (git, jujutsu, just, ecc.).
   ];
 
   primaryUser.username = "and";
 
-  # Supporto 32-bit: utile per applicazioni di modellazione 3D e altri
-  # software che potrebbero richiedere librerie a 32-bit.
+  # Supporto 32-bit: utile per applicazioni di modellazione 3D (Blender)
+  # e altri software che potrebbero richiedere librerie a 32-bit.
   hardware = {
     graphics = {
       enable32Bit = true;
@@ -35,16 +33,14 @@
   # NOTA: swapfile rimosso.
   # La swap è ora una PARTIZIONE da 32G creata da disko (base/linux.nix),
   # configurata come resumeDevice per l'ibernazione.
-  # - 32G >= 32G RAM → supporta correttamente l'ibernazione
-  # - boot.resumeDevice in base/linux.nix punta a /dev/nvme0n1p2 (swap)
 
   # Ibernazione automatica dopo 2h di suspend
-  # (chiudi il lid, dopo 2h il sistema va in ibernazione)
   systemd.sleep.settings.Sleep.HibernateDelaySec = "2h";
 
   services = {
     fprintd.enable = true; # lettore di impronte digitali
 
+    # Lid switch gestito da logind: suspend immediato → dopo 2h ibernazione
     logind.settings.Login.HandleLidSwitch = "suspend-then-hibernate";
 
     upower = {
@@ -69,12 +65,16 @@
 
     # NOTA: kanata rimosso (era una personalizzazione di khuedoan).
     # Sarà possibile reintrodurlo in futuro se necessario personalizzare
-    # la tastiera (attualmente si usa il layout IT + internazionale).
+    # la tastiera (attualmente si usa il layout IT + US internazionale via fcitx5).
   };
 
   security.pam.services.login.fprintAuth = false;
 
-  # NOTA: rimossi tutti i rimandi a sway (home.file ".config/sway/...").
-  # La configurazione di scala display e lid switch va fatta in Niri,
-  # tipicamente in ../modules/niri o in ~/.config/niri/config.kdl.
+  # Configurazione hardware-specific per Niri (sovrascrive il fallback vuoto
+  # definito in modules/niri/linux.nix con lib.mkDefault "").
+  home-manager.users.${config.primaryUser.username}.home.file.".config/niri/config.d/hardware.kdl".text = ''
+    output "eDP-1" {
+        scale 1.333
+    }
+  '';
 }
