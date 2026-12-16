@@ -30,7 +30,6 @@
 
     (pass.withExtensions (
       ext: with ext; [
-        # pass-import # TODO fix build on darwin
         pass-otp
       ]
     ))
@@ -39,9 +38,9 @@
     zk
 
     # AI agents (tenuti per ora, overlay pkgs.unofficial da verificare)
-    pkgs.unofficial.agent-browser
-    pkgs.unofficial.codex
-    pkgs.unofficial.pi
+    #pkgs.unofficial.agent-browser
+    #pkgs.unofficial.codex
+    #pkgs.unofficial.pi
 
     # === RIMOSSI (strumenti di programmazione) ===
     # Linguaggi / runtime:
