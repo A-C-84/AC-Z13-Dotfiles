@@ -77,8 +77,13 @@ binds {
 
     // Suggested binds for running programs: terminal, app launcher, screen locker.
     Mod+Space { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
-    Mod+Shift+p { spawn "env" "MENU=noctalia dmenu" "otp"; }
-    Mod+Ctrl+V repeat=false hotkey-overlay-title="Toggle voice input" { spawn "voxtype" "record" "toggle"; }
+
+    // RIMOSSO: Mod+Shift+p -> spawn "env" "MENU=noctalia dmenu" "otp"
+    // (script otp rimosso: usi Bitwarden/rbw, non pass)
+
+    // RIMOSSO: Mod+Ctrl+V -> spawn "voxtype" "record" "toggle"
+    // (voxtype rimosso; questo libera anche Super+Ctrl+V per kitty)
+
     Mod+Ctrl+Q { spawn "noctalia" "msg" "session" "lock"; }
     Mod+Ctrl+Shift+Q { spawn "noctalia" "msg" "panel-toggle" "session"; }
 
