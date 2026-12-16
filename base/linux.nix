@@ -27,12 +27,12 @@
         };
 
         globalOptions = {
-          # Super+Spazio per switchare tra i layout
+          # Super+Shift+Spazio per switchare tra i layout
           "Hotkey/EnumerateForwardKeys" = {
-            "0" = "Super+space";
+            "0" = "Super+Shift+space"";
           };
           "Hotkey/EnumerateBackwardKeys" = {
-            "0" = "Shift+Super+space";
+            "0" = "Super+Ctrl+space";
           };
         };
       };
