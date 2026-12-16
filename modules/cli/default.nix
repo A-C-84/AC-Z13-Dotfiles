@@ -11,41 +11,21 @@
   ];
 
   home-manager.users.${config.primaryUser.username}.home.packages = with pkgs.unstable; [
+    # Utility generali
     aria2
-    backblaze-b2
     bat
     btop
-    bun
-    cargo
-    dive
-    dyff
     fd
     ffmpeg
     fzf
-    gh
-    go
-    hunk
     imagemagick
     inetutils
     jq
-    k9s
-    kubectl
-    kubectl-tree
-    kubectx
-    kubernetes-helm
-    kustomize
-    markdown-oxide
-    mcporter
-    neovim
     nnn
-    nodejs
     poppler-utils
-    python314
     rbw
     ripgrep
-    uv
     yt-dlp
-    zk
     zoxide
 
     (pass.withExtensions (
@@ -55,18 +35,29 @@
       ]
     ))
 
-    # Language servers
-    gopls
-    lua-language-server
-    nil
-    pyright
-    rust-analyzer
-    terraform-ls
-    typescript-language-server
+    # Note-taking
+    zk
 
-    # AI
+    # AI agents (tenuti per ora, overlay pkgs.unofficial da verificare)
     pkgs.unofficial.agent-browser
     pkgs.unofficial.codex
     pkgs.unofficial.pi
+
+    # === RIMOSSI (strumenti di programmazione) ===
+    # Linguaggi / runtime:
+    #   bun, cargo, go, nodejs, python314, uv
+    # Kubernetes / container:
+    #   k9s, kubectl, kubectl-tree, kubectx, kubernetes-helm, kustomize, dive
+    # Git / code review:
+    #   gh, hunk
+    # Language servers:
+    #   gopls, lua-language-server, nil, pyright, rust-analyzer,
+    #   terraform-ls, typescript-language-server
+    # Altro dev:
+    #   dyff, markdown-oxide, mcporter
+    # Editor:
+    #   neovim (nano è già disponibile di default in NixOS)
+    # Backup cloud:
+    #   backblaze-b2 (rimosso: non usi Backblaze B2)
   ];
 }
