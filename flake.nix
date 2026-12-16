@@ -26,10 +26,16 @@
     };
 
     # 👉 SE nel tuo flake.nix originale ci sono altri input, aggiungili qui
+  # AGGIUNTO: Zen Browser (non è in nixpkgs, va preso dal flake)
+    zen-browser = {
+      url = "github:youwen5/zen-browser-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
   };
 
   # RIMOSSO: darwin dall'elenco degli argomenti della funzione outputs
-  outputs = inputs@{ nixpkgs, nixpkgs-unstable, disko, nixos-hardware, home-manager, home-manager-unstable, nixie, ... }:
+  outputs = inputs@{ nixpkgs, nixpkgs-unstable, disko, nixos-hardware, home-manager, home-manager-unstable, nixie, zen-browser, ... }:
     let
       # Helper per creare la configurazione NixOS di un host
       mkHost = { host, system ? "x86_64-linux", extraModules ? [] }:
